@@ -1,172 +1,92 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="latte3d">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Coffee Barista | Your AI Coffee Companion</title>
-    <style>
-        * { box-sizing: border-box; }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f5efe6;
-            color: #35251e;
-        }
-
-        header {
-            padding: 22px 8%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #35251e;
-            color: #fff8ed;
-        }
-
-        .logo { font-size: 23px; font-weight: bold; }
-
-        .hero {
-            text-align: center;
-            padding: 65px 20px 35px;
-        }
-
-        .hero h1 {
-            font-family: Georgia, serif;
-            font-size: clamp(36px, 6vw, 58px);
-            margin-bottom: 12px;
-        }
-
-        .hero p { color: #78665a; font-size: 17px; }
-
-        .container {
-            max-width: 680px;
-            margin: 20px auto 70px;
-            padding: 35px;
-            background: #fffaf3;
-            border-radius: 20px;
-            box-shadow: 0 12px 40px #35251e12;
-        }
-
-        label {
-            display: block;
-            font-weight: bold;
-            margin: 24px 0 12px;
-        }
-
-        select {
-            width: 100%;
-            padding: 15px;
-            border: 1px solid #dfd2c2;
-            border-radius: 10px;
-            background: white;
-            font-size: 16px;
-        }
-
-        button {
-            width: 100%;
-            margin-top: 30px;
-            padding: 17px;
-            background: #75452d;
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-size: 17px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        button:hover { background: #54301f; }
-        button:disabled { opacity: .6; cursor: wait; }
-
-        #result {
-            display: none;
-            margin-top: 30px;
-            padding: 25px;
-            background: #f5efe6;
-            border-radius: 14px;
-            line-height: 1.7;
-            white-space: pre-wrap;
-        }
-
-        footer {
-            text-align: center;
-            padding: 25px;
-            color: #78665a;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coffee Barista</title>
+<meta name="description" content="Tell the AI barista your mood and get a fresh, makeable coffee recipe.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<script>
+  // Apply the saved theme before paint (only the two 3D themes exist; anything else falls back to Caramel Latte).
+  try {
+    var ok = ["latte3d", "night3d"];
+    var q = new URLSearchParams(location.search).get("theme");
+    var t = ok.indexOf(q) > -1 ? q : localStorage.getItem("cb.theme");
+    document.documentElement.dataset.theme = ok.indexOf(t) > -1 ? t : "latte3d";
+  } catch (e) {}
+</script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
 </head>
 <body>
+<div id="scene" aria-hidden="true"></div>
 
-<header>
-    <div class="logo">☕ Coffee Barista</div>
-    <div>Powered by Gemini AI</div>
-</header>
+<div id="app">
+  <header class="topbar">
+    <div class="logo"><svg class="icon logo-icon" aria-hidden="true"><use href="icons/sprite.svg#i-coffee"/></svg> Coffee Barista</div>
+    <div class="theme-switch" role="group" aria-label="Theme">
+      <span class="pill" aria-hidden="true"></span>
+      <button type="button" data-theme-btn="latte3d" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#i-coffee"/></svg> Caramel Latte</button>
+      <button type="button" data-theme-btn="night3d" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#i-moon"/></svg> Espresso Night</button>
+    </div>
+  </header>
 
-<section class="hero">
+  <section class="hero">
     <h1>Your mood. Your coffee.</h1>
-    <p>Tell us how you feel. Let AI brew something special.</p>
-</section>
+    <p>Tell the barista how you feel and get a fresh, makeable recipe, brewed by AI with a pinch of Bengaluru madness.</p>
+  </section>
 
-<main class="container">
-    <label for="mood">How are you feeling today?</label>
-    <select id="mood">
-        <option value="sleepy">😴 Sleepy</option>
-        <option value="happy">😊 Happy</option>
-        <option value="stressed">😵 Stressed</option>
-        <option value="bored">🥱 Bored</option>
-        <option value="energetic">⚡ Energetic</option>
-        <option value="focused">🧠 Need focus</option>
-    </select>
+  <main class="wrap">
+    <form id="order" class="card" novalidate>
+      <h2 class="step">1 · How are you feeling?</h2>
+      <fieldset class="moods" id="moods"><legend class="sr-only">Mood</legend></fieldset>
 
-    <label for="temperature">What kind of coffee do you prefer?</label>
-    <select id="temperature">
-        <option value="any">Surprise me!</option>
-        <option value="hot">Hot coffee</option>
-        <option value="cold">Cold coffee</option>
-    </select>
+      <h2 class="step">2 · Hot or iced?</h2>
+      <fieldset class="seg-group" id="temps"><legend class="sr-only">Temperature</legend></fieldset>
 
-    <button id="brewButton" onclick="brewCoffee()">
-        ☕ Brew My Coffee
-    </button>
+      <details class="fine">
+        <summary>Fine-tune your cup (optional)</summary>
+        <div class="fine-grid">
+          <div><h3>Strength</h3><fieldset class="seg-group" id="strengths"><legend class="sr-only">Strength</legend></fieldset></div>
+          <div><h3>Milk</h3><fieldset class="seg-group" id="milks"><legend class="sr-only">Milk</legend></fieldset></div>
+          <div><h3>Sweetness</h3><fieldset class="seg-group" id="sweets"><legend class="sr-only">Sweetness</legend></fieldset></div>
+          <div>
+            <h3><label for="note">Anything else?</label></h3>
+            <textarea id="note" maxlength="160" placeholder="e.g. it's raining, I have a deadline, no cinnamon please"></textarea>
+            <div class="counter" id="counter" aria-live="off">0 / 160</div>
+          </div>
+        </div>
+      </details>
 
-    <div id="result"></div>
-</main>
+      <div class="actions">
+        <button type="submit" class="btn primary" id="brew"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#i-coffee"/></svg> <span>Brew my coffee</span></button>
+        <button type="button" class="btn" id="surprise" title="Pick a random mood and brew"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#i-dices"/></svg> Surprise me</button>
+      </div>
+      <p class="hint"><kbd>Ctrl</kbd>/<kbd><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#i-command"/></svg><span class="sr-only">Cmd</span></kbd> + <kbd>Enter</kbd> to brew</p>
+    </form>
 
-<footer>Made with ☕ and a little Bengaluru madness.</footer>
+    <div id="output" aria-live="polite" aria-atomic="false"></div>
 
-<script>
-async function brewCoffee() {
-    const mood = document.getElementById("mood").value;
-    const temperature = document.getElementById("temperature").value;
-    const button = document.getElementById("brewButton");
-    const result = document.getElementById("result");
+    <section class="card history" id="history" hidden>
+      <h2>Your coffee shelf</h2>
+      <div class="tabs" role="tablist">
+        <span class="pill" aria-hidden="true"></span>
+        <button type="button" role="tab" id="tab-recent" aria-selected="true" data-tab="recent">Recent</button>
+        <button type="button" role="tab" id="tab-fav" aria-selected="false" data-tab="fav"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#i-heart"/></svg> Favourites</button>
+      </div>
+      <ul class="hist-list" id="hist-list"></ul>
+    </section>
+  </main>
 
-    button.disabled = true;
-    button.textContent = "☕ Brewing your recommendation...";
-    result.style.display = "block";
-    result.textContent = "Your AI barista is thinking...";
+  <footer>Made with <svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#i-coffee"/></svg> and a little Bengaluru madness · Powered by Gemini</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
 
-    try {
-        const response = await fetch(
-            `/coffee?mood=${encodeURIComponent(mood)}&temperature=${encodeURIComponent(temperature)}`
-        );
-
-        if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(`HTTP ${response.status}: ${errorText}`);
-        }
-
-        const recommendation = await response.text();
-        result.textContent = recommendation;
-
-    } catch (error) {
-        result.textContent = "Something went wrong. Please try again.";
-    } finally {
-        button.disabled = false;
-        button.textContent = "☕ Brew My Coffee";
-    }
-}
-</script>
-
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
